@@ -54,6 +54,10 @@ export default function LookForwardInspect({ deals, reps, onAssigned }) {
     .sort((a, b) => (b.amount || 0) - (a.amount || 0));
   const inspectBuckets = bucketDeals(deals.filter((d) => d.presales_stage !== '6 - Technical Win'));
   const inspectCount = inspectBuckets.reduce((s, b) => s + b.items.length, 0);
+  const riskDeals = deals
+    .filter((d) => d.presales_stage !== '6 - Technical Win' && (d.forecast_status === 'Forecasted Risk' || d.notes_stale))
+    .sort((a, b) => (b.amount || 0) - (a.amount || 0));
+  const riskTotal = riskDeals.reduce((s, d) => s + (d.amount || 0), 0);
 
   async function handleAssign(sheetKey, value) {
     setBusy(true);
@@ -87,17 +91,36 @@ export default function LookForwardInspect({ deals, reps, onAssigned }) {
         <div className="card-title">Look Forward &amp; Inspect — Open Pipeline ({inspectCount})</div>
         {inspectCount ? (
           <div style={busy ? { opacity: 0.6, pointerEvents: 'none' } : undefined}>
+            {riskDeals.length > 0 && (
+              <details id="risk-section" className="flyout wins-quarter is-first">
+                <summary>
+                  At Risk · {riskDeals.length} deal{riskDeals.length === 1 ? '' : 's'} · {fmtMoney(riskTotal)}
+                </summary>
+                <span id="stale-section" />
+                <div className="opp-card-list">
+                  {riskDeals.map((d) => (
+                    <OpportunityCard
+                      key={d.sheet_key || d.opportunity_id}
+                      d={d}
+                      reps={reps}
+                      onAssign={handleAssign}
+                    />
+                  ))}
+                </div>
+              </details>
+            )}
             {inspectBuckets.map((b, bi) => {
               const bTotal = b.items.reduce((s, d) => s + (d.amount || 0), 0);
               const sectionId =
                 b.key === 'current' ? 'current-quarter-section' : b.key === 'next' ? 'next-quarter-section' : undefined;
               const mainItems = b.items.filter((d) => (d.amount || 0) >= LOOK_FORWARD_MIN_ARR);
               const belowItems = b.items.filter((d) => (d.amount || 0) < LOOK_FORWARD_MIN_ARR);
+              const isFirst = riskDeals.length > 0 ? false : bi === 0;
               return (
                 <details
                   key={b.key}
                   id={sectionId}
-                  className={`flyout wins-quarter${bi === 0 ? ' is-first' : ''}`}
+                  className={`flyout wins-quarter${isFirst ? ' is-first' : ''}`}
                 >
                   <summary>
                     {b.label} · {b.items.length} deal{b.items.length === 1 ? '' : 's'} · {fmtMoney(bTotal)}

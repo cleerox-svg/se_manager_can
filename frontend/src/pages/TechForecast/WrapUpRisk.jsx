@@ -1,8 +1,4 @@
-import { useState } from 'react';
-import { assignSe } from '../../api.js';
-import { toast } from '../../toast.js';
-import DealsTable from './DealsTable.jsx';
-import { DealFlags, SeAssignSelect, fmtMoney, oppLink, presalesStageBadge } from './dealHelpers.jsx';
+import { fmtMoney } from './dealHelpers.jsx';
 
 function pctBar(pct, opts = {}) {
   const { modifier = '', countLabel = '' } = opts;
@@ -83,28 +79,6 @@ function WinRateSummary({ summary }) {
   );
 }
 
-function opportunityCell(d) {
-  return (
-    <>
-      {oppLink(d.opportunity_name, d.opportunity_url)}
-      {d.opportunity_owner && (
-            <div style={{ color: 'var(--text-muted)', fontSize: '.72rem' }}>AE: {d.opportunity_owner}</div>
-          )}
-    </>
-  );
-}
-
-function buildWrapUpColumns(reps, onAssign) {
-  return [
-    { key: 'opportunity', header: 'Opportunity', render: opportunityCell },
-    { key: 'presales_stage', header: 'Presales Stage', render: (d) => presalesStageBadge(d.presales_stage) },
-    { key: 'confidence', header: 'Confidence', render: (d) => d.confidence || '-' },
-    { key: 'amount', header: 'Amount', numeric: true, render: (d) => fmtMoney(d.amount) },
-    { key: 'se', header: 'SE', render: (d) => <SeAssignSelect d={d} reps={reps} onAssign={onAssign} /> },
-    { key: 'flags', header: 'Flags', render: (d) => <DealFlags d={d} /> },
-  ];
-}
-
 export function WinRateClosedDeals({ winRateSummary, directReportOnly, onToggleDirectReport }) {
   return (
     <div className="card">
@@ -115,43 +89,6 @@ export function WinRateClosedDeals({ winRateSummary, directReportOnly, onToggleD
         </button>
       </div>
       {winRateSummary ? <WinRateSummary summary={winRateSummary} /> : <div className="empty-state">Loading...</div>}
-    </div>
-  );
-}
-
-export default function WrapUpRisk({ deals, reps, onAssigned }) {
-  const [busy, setBusy] = useState(false);
-
-  const wrapUpDeals = deals
-    .filter((d) => d.presales_stage !== '6 - Technical Win' && (d.forecast_status === 'Forecasted Risk' || d.notes_stale))
-    .sort((a, b) => (b.amount || 0) - (a.amount || 0));
-
-  async function handleAssign(sheetKey, value) {
-    setBusy(true);
-    try {
-      await assignSe(sheetKey, value ? Number(value) : null);
-      toast('SE assignment updated', 'success');
-      await onAssigned?.();
-    } catch {
-      toast('Failed to update SE assignment', 'error');
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  const wrapUpColumns = buildWrapUpColumns(reps, handleAssign);
-
-  return (
-    <div className="card" id="risk-section">
-      <span id="stale-section" />
-      <div className="card-title">Wrap-Up &amp; Risk ({wrapUpDeals.length})</div>
-      {wrapUpDeals.length ? (
-        <div className="table-scroll" style={busy ? { opacity: 0.6, pointerEvents: 'none' } : undefined}>
-          <DealsTable deals={wrapUpDeals} columns={wrapUpColumns} />
-        </div>
-      ) : (
-        <div className="empty-state">Nothing at risk right now</div>
-      )}
     </div>
   );
 }

@@ -173,9 +173,23 @@ def list_reps():
                     WHERE tf.poc = 1 AND r.id = {EFFECTIVE_SE_ID_SQL}
                     AND tf.presales_stage != ? AND tf.sales_stage NOT IN (?, ?)
                 ) AS poc_active_count,
-                (SELECT COUNT(*) FROM tech_forecast_deals tf
-                    WHERE tf.poc = 1 AND r.id = {EFFECTIVE_SE_ID_SQL}
-                    AND (tf.presales_stage = ? OR tf.sales_stage IN (?, ?))
+                (
+                    (SELECT COUNT(*) FROM tech_forecast_deals tf
+                        WHERE tf.poc = 1 AND r.id = {EFFECTIVE_SE_ID_SQL}
+                        AND (tf.presales_stage = ? OR tf.sales_stage IN (?, ?))
+                    )
+                    +
+                    -- closed_deals has no presales_stage, so every poc=1 row there is
+                    -- terminal (Won or Lost) by definition — no stage check needed.
+                    -- Excludes any opportunity_id already counted via
+                    -- tech_forecast_deals, to avoid double counting the same POC.
+                    (SELECT COUNT(*) FROM closed_deals cd
+                        WHERE cd.poc = 1 AND cd.se_rep_id = r.id
+                        AND cd.opportunity_id NOT IN (
+                            SELECT opportunity_id FROM tech_forecast_deals
+                            WHERE opportunity_id IS NOT NULL
+                        )
+                    )
                 ) AS poc_completed_count,
                 rv.status AS review_status,
                 rv.content AS review_content
@@ -375,6 +389,14 @@ def tech_forecast():
             f"SELECT * FROM closed_deals WHERE tech_win = 1{closed_direct_report_filter_sql} "
             "ORDER BY amount DESC"
         ).fetchall()
+        # POC tracking merges two sources: tech_forecast_deals (open pipeline,
+        # already carries presales_stage/sales_stage/lead_se_name) and
+        # closed_deals (terminal, no presales_stage — isPocCompleted() falls
+        # through to its sales_stage checks, which always match here).
+        closed_pocs = c.execute(
+            f"SELECT * FROM closed_deals WHERE poc = 1{closed_direct_report_filter_sql} "
+            "ORDER BY amount DESC"
+        ).fetchall()
         # Unfiltered on purpose — this is just a name-lookup dict, not a data source.
         reps_by_id = {r["id"]: r["name"] for r in c.execute("SELECT id, name FROM se_reps")}
 
@@ -401,6 +423,25 @@ def tech_forecast():
         d["quarter_bucket"] = report.quarter_bucket_detailed(d["target_tw_date"])
 
         deals.append(d)
+
+    # POC stats merge tech_forecast_deals (already-built `deals` rows) with
+    # closed_deals poc=1 rows, deduped by opportunity_id so a deal that later
+    # closed doesn't get counted twice.
+    poc_deals = [d for d in deals if d["poc"] == 1]
+    poc_deal_ids = {d["opportunity_id"] for d in poc_deals if d.get("opportunity_id")}
+    for r in closed_pocs:
+        if r["opportunity_id"] and r["opportunity_id"] in poc_deal_ids:
+            continue
+        poc_deals.append({
+            "opportunity_name": r["opportunity_name"],
+            "opportunity_id": r["opportunity_id"],
+            "amount": r["amount"],
+            "sales_stage": r["sales_stage"],
+            "poc": 1,
+            "lead_se_name": r["rep_name"],
+            "opportunity_url": opportunity_url(r["opportunity_id"]),
+            "presales_stage": None,
+        })
 
     recent_wins = [
         dict(r) | {"source": "closed", "win_date": r["close_date"], "notes_stale": False}
@@ -457,6 +498,7 @@ def tech_forecast():
 
     return jsonify({
         "deals": deals,
+        "poc_deals": poc_deals,
         "recent_wins": recent_wins,
         "last_synced_at": db.get_setting("tech_forecast_last_synced_at"),
         "current_quarter_arr": current_arr,

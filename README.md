@@ -91,7 +91,11 @@ on [NaughtRFP](../rfp-responder)'s stack and Okta dark-theme UI.
   Forecast ARR figure), Forecasted Risk count, stale-notes count, and Needs
   Lead SE count/$, and POCs — Active/Completed count — all 6 cards are
   clickable, scrolling to (and
-  auto-expanding, if collapsed) the matching section below), Look Back (recent technical wins, blending closed `tech_win`
+  auto-expanding, if collapsed) the matching section below. The ARR tiles'
+  sparkline sizes via CSS (`clamp(48px, 40%, 76px)` width, `height: auto`)
+  rather than fixed SVG `width`/`height` attributes, and `.stat-head` wraps,
+  so a narrow card drops the sparkline to its own row instead of clipping
+  it), Look Back (recent technical wins, blending closed `tech_win`
   deals with open deals already at "6 - Technical Win", grouped by Okta
   fiscal quarter — most recent first, FY starts Feb 1, see CLAUDE.md — then
   by SE, then by amount within each SE. Each quarter and each SE sub-group is
@@ -141,17 +145,32 @@ on [NaughtRFP](../rfp-responder)'s stack and Okta dark-theme UI.
   when the sheet itself has no Lead SE set), Flags, and Tech Win Date; and a
   responsive 3-column notes section showing the full text of Pre-Sales
   Notes, Pre-Sales Next Steps, and SE Manager Notes side by side, wrapping to
-  fewer columns on narrower screens), POC Tracker (deals with `poc = 1`,
-  split into Active and Completed — a POC has no start/end date, so
-  completion is inferred purely from stage: Technical Win, Closed/Won, or
-  Closed/Lost marks a POC Completed, everything else stays Active; each
+  fewer columns on narrower screens; a leading "At Risk" bucket — Forecasted
+  Risk and/or stale-notes deals, same card layout as the quarter buckets —
+  renders first when there's anything to show, absorbing the old separate
+  Wrap-Up & Risk section; when there's nothing at risk, the first quarter
+  bucket gets the `is-first` spacing treatment instead so there's never a
+  double top margin), POC Tracker (POC deals merged server-side from both
+  `tech_forecast_deals` (`poc = 1`) and `closed_deals` (`poc = 1`, deduped
+  by `opportunity_id` so a POC that has since closed isn't double-counted —
+  `GET /api/tech-forecast`'s `poc_deals` array is the merged, pre-filtered
+  list the page renders directly), split into Active and Completed — a POC
+  has no start/end date, so completion is inferred purely from stage:
+  Technical Win, Closed/Won, or Closed/Lost marks a POC Completed,
+  everything else stays Active (a `closed_deals` POC has no
+  `presales_stage` at all, so it always falls through to the
+  Closed/Won-or-Closed/Lost check, which always matches since every
+  `closed_deals` row is terminal); each
   group renders as its own collapsible `<details class="flyout">`, same
   idiom as Look Back/Look Forward & Inspect, starting collapsed like every
   other Technical Forecast flyout; the card title and each group's summary
   line show counts and dollar totals, and the Macro View stat-grid's new
-  "POCs — Active / Completed" tile scrolls to the Active group), and
-  Wrap-Up & Risk (Forecasted Risk
-  and/or stale-notes deals, same SE display as Look Forward & Inspect).
+  "POCs — Active / Completed" tile scrolls to the Active group). The Team
+  page's POC Active/Completed counts per rep are merged the same way —
+  `GET /api/reps`' `poc_completed_count` sums a `tech_forecast_deals`-based
+  subquery and a `closed_deals`-based subquery (excluding any
+  `opportunity_id` already present in `tech_forecast_deals`) in one SQL
+  expression, so a POC that closed doesn't get counted as completed twice.
   A deal is flagged stale ("No update this week")
   when its Pre-Sales Next Steps text is unchanged from the previous sync —
   not by parsing dates in the freeform text. See "Actions" below for the

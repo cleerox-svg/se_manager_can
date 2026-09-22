@@ -218,7 +218,7 @@ a:hover { color: var(--text-primary); }
 .winrate-team-metric { flex: 1; min-width: 180px; }
 .winrate-team-metric-label { font-size: .72rem; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; letter-spacing: .04em; margin-bottom: 6px; }
 .winrate-reps { display: flex; flex-direction: column; gap: 4px; }
-.winrate-rep-row { display: grid; grid-template-columns: 140px 1fr; align-items: center; gap: 14px; padding: 9px 0; border-top: 1px solid var(--border); }
+.winrate-rep-row { display: grid; grid-template-columns: minmax(90px, 140px) 1fr; align-items: center; gap: 14px; padding: 9px 0; border-top: 1px solid var(--border); }
 .winrate-rep-row:first-child { border-top: none; }
 .winrate-rep-name { font-size: .82rem; font-weight: 600; color: var(--text-primary); }
 .winrate-rep-bars { display: flex; gap: 20px; flex-wrap: wrap; }
@@ -248,8 +248,8 @@ tr.clickable { cursor: pointer; }
 
 /* Stat tile trend: the sparkline sits beside the figure rather than under it,
    so adding it doesn't push the label out of a tile sized for two lines. */
-.stat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
-.stat-spark { flex: 0 0 auto; margin-top: 2px; overflow: visible; }
+.stat-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.stat-spark { flex: 0 0 auto; margin-top: 2px; overflow: visible; width: clamp(48px, 40%, 76px); height: auto; }
 .stat-delta { margin-top: 6px; font-size: .74rem; font-weight: 600; }
 .stat-delta.is-up { color: var(--green); }
 .stat-delta.is-down { color: var(--red); }
@@ -505,7 +505,7 @@ body.light-mode .btn-primary { color: #fff; }
 /* A win per line, never wrapping: the opportunity column is the one that gives
    way, so the SE and the amount stay where the eye expects them. */
 .win-celebrate-row {
-  display: grid; grid-template-columns: 7px minmax(0, 1fr) auto auto;
+  display: grid; grid-template-columns: 7px minmax(0, 1fr) minmax(0, auto) auto;
   align-items: center; gap: 9px;
   font-size: .78rem; white-space: nowrap;
 }
@@ -513,7 +513,7 @@ body.light-mode .btn-primary { color: #fff; }
 .win-celebrate-dot.is-won  { background: var(--green); }
 .win-celebrate-dot.is-tech { background: var(--blue); }
 .win-celebrate-row-opp { overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); }
-.win-celebrate-row-se { font-size: .72rem; color: var(--text-secondary); }
+.win-celebrate-row-se { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .72rem; color: var(--text-secondary); }
 .win-celebrate-row-amount { font-variant-numeric: tabular-nums; color: var(--text-primary); }
 /* Aligns under the opportunity column rather than under the status dots. */
 .win-celebrate-overflow { padding-left: 16px; font-size: .72rem; color: var(--text-muted); }

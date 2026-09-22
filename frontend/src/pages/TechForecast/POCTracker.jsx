@@ -21,8 +21,7 @@ function buildPocColumns() {
   ];
 }
 
-export default function POCTracker({ deals }) {
-  const pocDeals = deals.filter((d) => d.poc === 1);
+export default function POCTracker({ pocDeals }) {
   const activeDeals = pocDeals.filter((d) => !isPocCompleted(d)).sort((a, b) => (b.amount || 0) - (a.amount || 0));
   const completedDeals = pocDeals.filter(isPocCompleted).sort((a, b) => (b.amount || 0) - (a.amount || 0));
 

@@ -26,11 +26,11 @@ function Sparkline({ points }) {
   const d = xy.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join(' ');
   const [lx, ly] = xy[xy.length - 1];
   return (
-    <svg className="stat-spark" viewBox={`0 0 ${w} ${h}`} width={w} height={h}
+    <svg className="stat-spark" viewBox={`0 0 ${w} ${h}`}
          role="img" aria-label={`Trend over the last ${points.length} syncs`}>
       <path d={d} fill="none" stroke="var(--blue)" strokeWidth="2"
             strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={lx} cy={ly} r="2.6" fill="var(--blue)" />
+      <circle cx={Math.min(lx, w - 2.6)} cy={ly} r="2.6" fill="var(--blue)" />
     </svg>
   );
 }
@@ -53,7 +53,7 @@ export default function MacroView({ deals, data }) {
     .filter((d) => d.needs_lead_se)
     .sort((a, b) => (b.amount || 0) - (a.amount || 0));
   const needsLeadSeAmount = needsLeadSeDeals.reduce((s, d) => s + (d.amount || 0), 0);
-  const pocDeals = deals.filter((d) => d.poc === 1);
+  const pocDeals = data.poc_deals || [];
   const pocActiveCount = pocDeals.filter((d) => !isPocCompleted(d)).length;
   const pocCompletedCount = pocDeals.filter(isPocCompleted).length;
 

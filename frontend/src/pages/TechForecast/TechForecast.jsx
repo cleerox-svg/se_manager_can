@@ -6,7 +6,7 @@ import LookBack from './LookBack.jsx';
 import LookForwardInspect from './LookForwardInspect.jsx';
 import MacroView from './MacroView.jsx';
 import POCTracker from './POCTracker.jsx';
-import WrapUpRisk, { WinRateClosedDeals } from './WrapUpRisk.jsx';
+import { WinRateClosedDeals } from './WrapUpRisk.jsx';
 
 export default function TechForecast() {
   const [data, setData] = useState(null);
@@ -94,9 +94,7 @@ export default function TechForecast() {
 
         <LookForwardInspect deals={data.deals} reps={reps} onAssigned={refresh} />
 
-        <POCTracker deals={data.deals} />
-
-        <WrapUpRisk deals={data.deals} reps={reps} onAssigned={refresh} />
+        <POCTracker pocDeals={data.poc_deals} />
       </div>
     </>
   );
