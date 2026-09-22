@@ -195,7 +195,7 @@ def seed_reference_data(database):
     add_closed_deal(database, sheet_key="oid:0072", opportunity_id="0072",
                     rep_name="Amara Osei", se_rep_id=ids["amara"],
                     opportunity_name="Fenwick Logistics Expansion", amount=650_000.0,
-                    close_date=IN_CURRENT_FQ, sales_stage="7 - Closed/Lost", tech_win=1)
+                    close_date=IN_CURRENT_FQ, sales_stage="11- Closed/Lost", tech_win=1)
     add_closed_deal(database, sheet_key="oid:0073", opportunity_id="0073",
                     rep_name="Bo Nakamura", se_rep_id=ids["bo"],
                     opportunity_name="Pinecrest Health Records", amount=None,

@@ -135,7 +135,7 @@ def test_closed_deals_technical_win_flag_comes_from_the_flat_presales_stage_colu
          "Amount (converted)": "USD 10.00", "Close Date": "5/4/2026",
          "Stage": "10 - Closed/Won", "Presales Stage": "6 - Technical Win"},
         {"Opportunity Name": "Plain Deal", "Amount (converted)": "USD 20.00",
-         "Close Date": "5/5/2026", "Stage": "7 - Closed/Lost", "Presales Stage": ""},
+         "Close Date": "5/5/2026", "Stage": "11- Closed/Lost", "Presales Stage": ""},
     )
     assert [r["tech_win"] for r in rows] == [1, 0]
     # Presales Stage is flat per-row here: a blank cell must NOT forward-fill.

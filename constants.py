@@ -19,5 +19,14 @@ STAGE_CLOSED_WON = "10 - Closed/Won"
 # Lost, which is why `tech_win = 1` alone is not a revenue filter.
 PRESALES_TECH_WIN = "6 - Technical Win"
 
+# Salesforce sales stage marking a commercially lost deal.
+#
+# Two disagreeing literals existed here: the frontend (dealHelpers.jsx,
+# POCTracker.jsx) used "11- Closed/Lost" (no space before the dash) while the
+# test suite used "7 - Closed/Lost". Resolved in favor of the frontend value,
+# since that's the one actually driving UI logic against live-synced data —
+# the test literal was never verified against a real sync.
+STAGE_CLOSED_LOST = "11- Closed/Lost"
+
 # Deal Forecast Status value flagging a deal as at risk.
 FORECAST_RISK = "Forecasted Risk"

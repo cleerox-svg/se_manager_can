@@ -17,7 +17,7 @@ from attribution import (
     LEAD_SE_ID_SQL,
     effective_se_id,
 )
-from constants import PRESALES_TECH_WIN, STAGE_CLOSED_WON
+from constants import PRESALES_TECH_WIN, STAGE_CLOSED_LOST, STAGE_CLOSED_WON
 from db import Database
 from salesforce_links import opportunity_url
 
@@ -166,12 +166,24 @@ def list_reps():
                 (SELECT COALESCE(SUM(tf.amount), 0) FROM tech_forecast_deals tf
                     WHERE r.id = {EFFECTIVE_SE_ID_SQL}
                 ) AS tech_forecast_arr,
+                -- A POC has no start/end date, so "done" is inferred from stage: a POC
+                -- is Completed once its presales stage is Technical Win or its sales
+                -- stage is Closed/Won or Closed/Lost; everything else is Active.
+                (SELECT COUNT(*) FROM tech_forecast_deals tf
+                    WHERE tf.poc = 1 AND r.id = {EFFECTIVE_SE_ID_SQL}
+                    AND tf.presales_stage != ? AND tf.sales_stage NOT IN (?, ?)
+                ) AS poc_active_count,
+                (SELECT COUNT(*) FROM tech_forecast_deals tf
+                    WHERE tf.poc = 1 AND r.id = {EFFECTIVE_SE_ID_SQL}
+                    AND (tf.presales_stage = ? OR tf.sales_stage IN (?, ?))
+                ) AS poc_completed_count,
                 rv.status AS review_status,
                 rv.content AS review_content
             FROM se_reps r
             LEFT JOIN reviews rv ON rv.se_rep_id = r.id AND rv.period = ?
             ORDER BY r.active DESC, r.name
-        """, (STAGE_CLOSED_WON, period)).fetchall()
+        """, (STAGE_CLOSED_WON, PRESALES_TECH_WIN, STAGE_CLOSED_WON, STAGE_CLOSED_LOST,
+              PRESALES_TECH_WIN, STAGE_CLOSED_WON, STAGE_CLOSED_LOST, period)).fetchall()
     return jsonify([dict(r) | {"review_period": period} for r in rows])
 
 

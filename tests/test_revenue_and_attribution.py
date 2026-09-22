@@ -15,10 +15,10 @@ import top_items
 from attribution import EFFECTIVE_SE_ID_SQL
 from conftest import (IN_CURRENT_FQ, add_closed_deal, add_deal, add_rep,
                       add_tf_deal)
-from constants import STAGE_CLOSED_WON
+from constants import STAGE_CLOSED_LOST, STAGE_CLOSED_WON
 
 WON = STAGE_CLOSED_WON
-LOST = "7 - Closed/Lost"
+LOST = STAGE_CLOSED_LOST
 
 
 # ═══════════════════════════════════════════════════════════════════════

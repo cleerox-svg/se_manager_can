@@ -67,6 +67,8 @@ export default function Team({ onSelectPerson }) {
               <th>Title</th>
               <th>Deals</th>
               <th>Tech Forecast ARR</th>
+              <th>POC Active</th>
+              <th>POC Completed</th>
               <th>ARR vs Target ({period})</th>
               <th>Review ({period})</th>
               <th>Status</th>
@@ -84,6 +86,8 @@ export default function Team({ onSelectPerson }) {
                   <td>{rep.title}</td>
                   <td>{rep.deal_count}</td>
                   <td>{fmtMoney(rep.tech_forecast_arr)}</td>
+                  <td>{rep.poc_active_count}</td>
+                  <td>{rep.poc_completed_count}</td>
                   <td onClick={(e) => e.stopPropagation()}>
                     {arrGoalBar(rep.arr_total, rep.arr_target)}
                     <input
@@ -123,7 +127,7 @@ export default function Team({ onSelectPerson }) {
                 </tr>
                 {expandedId === rep.id ? (
                   <tr>
-                    <td colSpan={8}>
+                    <td colSpan={10}>
                       <ReviewEditor
                         repId={rep.id}
                         period={period}

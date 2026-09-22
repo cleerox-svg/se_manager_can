@@ -1,4 +1,4 @@
-import { fmtMoney } from './dealHelpers.jsx';
+import { fmtMoney, isPocCompleted } from './dealHelpers.jsx';
 
 // A bare quarter number can't be judged without knowing where it came from.
 // Both pieces render only when there is something real to say: the delta is
@@ -53,6 +53,9 @@ export default function MacroView({ deals, data }) {
     .filter((d) => d.needs_lead_se)
     .sort((a, b) => (b.amount || 0) - (a.amount || 0));
   const needsLeadSeAmount = needsLeadSeDeals.reduce((s, d) => s + (d.amount || 0), 0);
+  const pocDeals = deals.filter((d) => d.poc === 1);
+  const pocActiveCount = pocDeals.filter((d) => !isPocCompleted(d)).length;
+  const pocCompletedCount = pocDeals.filter(isPocCompleted).length;
 
   return (
     <div className="stat-grid">
@@ -93,6 +96,10 @@ export default function MacroView({ deals, data }) {
       <div className="stat-card clickable" onClick={() => scrollToSection('needs-lead-se-section')}>
         <div className="stat-value">{needsLeadSeDeals.length}</div>
         <div className="stat-label">Needs Lead SE — {fmtMoney(needsLeadSeAmount)}</div>
+      </div>
+      <div className="stat-card clickable" onClick={() => scrollToSection('poc-active-section')}>
+        <div className="stat-value">{pocActiveCount} / {pocCompletedCount}</div>
+        <div className="stat-label">POCs — Active / Completed</div>
       </div>
     </div>
   );

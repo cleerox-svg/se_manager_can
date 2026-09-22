@@ -55,7 +55,9 @@ on [NaughtRFP](../rfp-responder)'s stack and Okta dark-theme UI.
   direct report). Also the aligned hub for the manager's Team ↔ Technical
   Forecast workflow: each row shows Tech Forecast ARR (that rep's share of
   the technical pipeline, attributed live — see Technical Forecast below),
-  an ARR-vs-target progress bar for the full fiscal year (target editable
+  POC Active and POC Completed counts (same Active/Completed stage-based
+  split as the Technical Forecast page's POC Tracker, computed per-rep with
+  the same attribution precedence as Tech Forecast ARR), an ARR-vs-target progress bar for the full fiscal year (target editable
   in place), and the current half's review status (Not started / Draft /
   Final), clickable to expand an inline editor with Generate draft / Save
   draft / Mark final — the same actions as the Person page's Review tab, so
@@ -83,11 +85,12 @@ on [NaughtRFP](../rfp-responder)'s stack and Okta dark-theme UI.
   even when a now-inactive Lead SE of ours is still attached. A "Sync now" button next to Present mode copies a ready-made
   sync request to the clipboard for pasting into a Claude Code chat (no
   live in-app fetch —
-  see "Data model" below). Five sections: Macro View (stat-grid — Current
+  see "Data model" below). Six sections: Macro View (stat-grid — Current
   Quarter ARR and Next Quarter ARR (each labeled with its Okta fiscal
   quarter, e.g. "FY26-Q3", replacing the old single opaque Total Tech
   Forecast ARR figure), Forecasted Risk count, stale-notes count, and Needs
-  Lead SE count/$ — all 5 cards are clickable, scrolling to (and
+  Lead SE count/$, and POCs — Active/Completed count — all 6 cards are
+  clickable, scrolling to (and
   auto-expanding, if collapsed) the matching section below), Look Back (recent technical wins, blending closed `tech_win`
   deals with open deals already at "6 - Technical Win", grouped by Okta
   fiscal quarter — most recent first, FY starts Feb 1, see CLAUDE.md — then
@@ -138,7 +141,16 @@ on [NaughtRFP](../rfp-responder)'s stack and Okta dark-theme UI.
   when the sheet itself has no Lead SE set), Flags, and Tech Win Date; and a
   responsive 3-column notes section showing the full text of Pre-Sales
   Notes, Pre-Sales Next Steps, and SE Manager Notes side by side, wrapping to
-  fewer columns on narrower screens), and Wrap-Up & Risk (Forecasted Risk
+  fewer columns on narrower screens), POC Tracker (deals with `poc = 1`,
+  split into Active and Completed — a POC has no start/end date, so
+  completion is inferred purely from stage: Technical Win, Closed/Won, or
+  Closed/Lost marks a POC Completed, everything else stays Active; each
+  group renders as its own collapsible `<details class="flyout">`, same
+  idiom as Look Back/Look Forward & Inspect, starting collapsed like every
+  other Technical Forecast flyout; the card title and each group's summary
+  line show counts and dollar totals, and the Macro View stat-grid's new
+  "POCs — Active / Completed" tile scrolls to the Active group), and
+  Wrap-Up & Risk (Forecasted Risk
   and/or stale-notes deals, same SE display as Look Forward & Inspect).
   A deal is flagged stale ("No update this week")
   when its Pre-Sales Next Steps text is unchanged from the previous sync —

@@ -85,6 +85,14 @@ export function SeAssignSelect({ d, reps, onAssign }) {
   );
 }
 
+// Mirrors constants.py's STAGE_CLOSED_WON / PRESALES_TECH_WIN / STAGE_CLOSED_LOST.
+// No start/end date exists for a POC, so completion is inferred from stage.
+export function isPocCompleted(d) {
+  return d.presales_stage === '6 - Technical Win'
+    || d.sales_stage === '10 - Closed/Won'
+    || d.sales_stage === '11- Closed/Lost';
+}
+
 export function BackupSeAssignSelect({ d, reps, onAssign }) {
   return (
     <select

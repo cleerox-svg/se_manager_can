@@ -155,7 +155,7 @@ def test_review_context_survives_null_amounts_in_every_section(db):
     add_closed_deal(db, sheet_key="c1", opportunity_name="Unpriced Won", se_rep_id=rep,
                     amount=None, close_date=IN_CURRENT_FQ, sales_stage="10 - Closed/Won", tech_win=1)
     add_closed_deal(db, sheet_key="c2", opportunity_name="Unpriced Lost", se_rep_id=rep,
-                    amount=None, close_date=IN_CURRENT_FQ, sales_stage="7 - Closed/Lost", tech_win=1)
+                    amount=None, close_date=IN_CURRENT_FQ, sales_stage="11- Closed/Lost", tech_win=1)
     add_deal(db, sheet_key="d1", opportunity_name="Unpriced Open", se_rep_id=rep, amount=None)
 
     context = reviews._build_context(db, rep)
