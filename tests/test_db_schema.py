@@ -137,11 +137,11 @@ def legacy_db(tmp_path):
 @pytest.mark.parametrize("table,expected", [
     ("se_reps", {"arr_target", "product", "segment", "coverage_role", "region"}),
     ("deals", {"backup_se_rep_id", "backup_note", "backup_assigned_at", "opportunity_id"}),
-    ("closed_deals", {"opportunity_id", "sales_stage", "row_fingerprint"}),
+    ("closed_deals", {"opportunity_id", "sales_stage", "row_fingerprint", "poc"}),
     ("tech_forecast_deals", {"assigned_se_rep_id", "lead_se_name", "pre_sales_next_steps",
                              "opportunity_id", "row_fingerprint", "confidence",
                              "billing_state_province", "backup_se_rep_id", "backup_note",
-                             "backup_assigned_at", "product", "segment"}),
+                             "backup_assigned_at", "product", "segment", "poc"}),
 ])
 def test_init_adds_the_newer_columns_to_a_legacy_database(legacy_db, table, expected):
     legacy_db.init()

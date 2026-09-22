@@ -355,8 +355,10 @@ Data gets in via one of two paths — see [SETUP.md](SETUP.md):
 - `closed_deals` — synced from the standalone closed-deal export sheet's
   tab ("Tech wins and losses"), one row per closed opportunity —
   both Closed/Won and Closed/Lost, not won deals only — flagged `tech_win`
-  when Presales Stage is "6 - Technical Win". Loaded the same MCP-assisted
-  way as `deals` (`py mcp_ingest.py closed_deals <json_file>`), and folded
+  when Presales Stage is "6 - Technical Win". Also carries `poc` (Proof of
+  Concept engagement led by a Lead SE), a flat boolean column added
+  2026-09-17 — live sheet cells hold the literal strings "TRUE"/"FALSE",
+  parsed the same way as `tech_win`. Loaded the same MCP-assisted
   into `reviews.py`'s LLM context — split into Closed-WON and Closed-LOST
   blocks, so a lost deal still counts as SE evidence (the technical win
   happened) without its amount reaching the revenue line — so future
@@ -391,19 +393,23 @@ Data gets in via one of two paths — see [SETUP.md](SETUP.md):
   `rep_name = "Unassigned"` (`se_rep_id = NULL`). Closed-won vs. closed-lost
   detection is unaffected, since it keys on `sales_stage`, not `rep_name`.
 - `tech_forecast_deals` — synced from the standalone Technical Forecast
-  sheet's tab, one row per open deal in the technical-win pipeline. As of
-  the 2026-09-15 reformat, the sheet dropped "Lead Sales Engineer" and
-  "Deal Forecast Status" entirely — `lead_se_name` and `forecast_status` are
-  always stored NULL now (the column mappings and group levels stay in
-  `tech_forecast_sync.py` for forward compatibility, in case the columns
-  come back, but nothing currently populates them), so every row attributes
-  via the opportunity-name→`deals.se_rep_id` fallback (see "SE attribution"
-  above) rather than a name match, and `tech_forecast_report.py`'s
-  `build_needs_lead_se` — which reads the raw sheet name, not the resolved
-  attribution — now flags every deal rather than genuinely unassigned ones.
-  What's left: Presales Stage — a flat per-deal
-  field, genuinely blank for un-staged deals — Confidence and Billing
-  State/Province,
+  sheet's tab, one row per open deal in the technical-win pipeline. The
+  2026-09-15 reformat briefly dropped "Lead Sales Engineer" and "Deal
+  Forecast Status" entirely. "Lead Sales Engineer" is genuinely back as of
+  2026-09-17 (confirmed via a live MCP header read) — `lead_se_name` is
+  populated again and `tech_forecast_report.py`'s `build_needs_lead_se` once
+  more flags only genuinely unassigned deals rather than every row. The
+  column mapping and group level for it were never actually removed from
+  `tech_forecast_sync.py`, so no sync-logic change was needed, only a
+  docstring correction. "Deal Forecast Status" has NOT come back —
+  `forecast_status` is still always stored NULL, so rows without a Lead SE
+  name match still attribute via the opportunity-name→`deals.se_rep_id`
+  fallback (see "SE attribution" above). Also new as of 2026-09-17: `poc`
+  (Proof of Concept engagement led by a Lead SE), a flat boolean column —
+  live sheet cells hold the literal strings "TRUE"/"FALSE", parsed the same
+  way as `closed_deals.poc`/`deals.poc`. What's left: Presales Stage — a flat
+  per-deal field, genuinely blank for un-staged deals — Confidence and
+  Billing State/Province,
   Technical Win Date, overall Stage, Pre-Sales Notes, SE Manager Notes,
   Pre-Sales Next Steps, plus a manually-set `assigned_se_rep_id`
   override — see "SE attribution" above).

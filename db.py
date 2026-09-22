@@ -184,6 +184,10 @@ class Database:
             c.execute("ALTER TABLE tech_forecast_deals ADD COLUMN product TEXT")
         if "segment" not in cols:
             c.execute("ALTER TABLE tech_forecast_deals ADD COLUMN segment TEXT")
+        # POC (Proof of Concept engagement) reappeared on the live sheet
+        # 2026-09-17 as a flat boolean column ("TRUE"/"FALSE" cells).
+        if "poc" not in cols:
+            c.execute("ALTER TABLE tech_forecast_deals ADD COLUMN poc INTEGER DEFAULT 0")
 
         cols = {row["name"] for row in c.execute("PRAGMA table_info(closed_deals)")}
         if "opportunity_id" not in cols:
@@ -192,6 +196,8 @@ class Database:
             c.execute("ALTER TABLE closed_deals ADD COLUMN sales_stage TEXT")
         if "row_fingerprint" not in cols:
             c.execute("ALTER TABLE closed_deals ADD COLUMN row_fingerprint TEXT")
+        if "poc" not in cols:
+            c.execute("ALTER TABLE closed_deals ADD COLUMN poc INTEGER DEFAULT 0")
 
         self._one_time_cleanups(c)
 
@@ -294,6 +300,7 @@ class Database:
                     close_date       TEXT,
                     sales_stage      TEXT,
                     tech_win         INTEGER DEFAULT 0,
+                    poc              INTEGER DEFAULT 0,
                     row_fingerprint  TEXT,
                     last_synced_at   TEXT DEFAULT (datetime('now'))
                 );
@@ -333,6 +340,7 @@ class Database:
                     assigned_se_rep_id       INTEGER REFERENCES se_reps(id),
                     confidence               TEXT,
                     billing_state_province   TEXT,
+                    poc                      INTEGER DEFAULT 0,
                     last_synced_at           TEXT DEFAULT (datetime('now'))
                 );
 

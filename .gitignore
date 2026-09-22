@@ -14,3 +14,6 @@ _mcp_payload_*.json
 server.log
 app.log
 *.log
+# Stray temp artifact left behind by a Google Drive upload tool — not
+# project code, never tracked.
+.tmp.driveupload/

@@ -5,6 +5,7 @@ import { enterPresentMode, exitPresentMode } from '../../theme.js';
 import LookBack from './LookBack.jsx';
 import LookForwardInspect from './LookForwardInspect.jsx';
 import MacroView from './MacroView.jsx';
+import POCTracker from './POCTracker.jsx';
 import WrapUpRisk, { WinRateClosedDeals } from './WrapUpRisk.jsx';
 
 export default function TechForecast() {
@@ -92,6 +93,8 @@ export default function TechForecast() {
         <LookBack wins={data.recent_wins} />
 
         <LookForwardInspect deals={data.deals} reps={reps} onAssigned={refresh} />
+
+        <POCTracker deals={data.deals} />
 
         <WrapUpRisk deals={data.deals} reps={reps} onAssigned={refresh} />
       </div>

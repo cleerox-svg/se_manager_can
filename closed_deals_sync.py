@@ -16,6 +16,11 @@ scoped to closed deals, not won deals only. Presales Stage is a flat
 per-row column (blank, or "6 - Technical Win") that drives the `tech_win`
 flag.
 
+"POC" (Proof of Concept, i.e. a POC engagement led by one of our Lead SEs)
+is a flat per-row boolean column — live sheet cells hold the literal
+strings "TRUE"/"FALSE" (confirmed via a live MCP read on 2026-09-17),
+parsed to `poc INTEGER` (0/1) the same way `tech_win` is.
+
 We drop subtotal/total rows and any row with a blank Opportunity Name to get
 one clean row per closed opportunity. The marker test is an EXACT match
 against the Opportunity Name cell, not a substring scan — a substring scan
@@ -35,7 +40,12 @@ _HEADER_MAP = {
     "Opportunity ID": "opportunity_id",
     "Stage": "sales_stage",
     "Lead Sales Engineer": "rep_name",
+    "POC": "poc",
 }
+
+
+def _parse_bool(raw: str) -> int:
+    return 1 if str(raw).strip().upper() in ("TRUE", "YES", "Y", "1") else 0
 
 # Headers we cannot do without: losing any one of them either empties the sync
 # or silently re-keys every row (see sheet_parse.build_sheet_key).
@@ -76,12 +86,13 @@ def _normalize_values(values: list[list[str]]) -> list[dict]:
             continue
 
         cells["tech_win"] = 1 if cells.get("presales_stage") == PRESALES_TECH_WIN else 0
+        cells["poc"] = _parse_bool(cells.get("poc", ""))
         rows.append(cells)
 
     return rows
 
 
-_FINGERPRINT_FIELDS = ("opportunity_name", "opportunity_id", "sales_stage", "tech_win", "rep_name")
+_FINGERPRINT_FIELDS = ("opportunity_name", "opportunity_id", "sales_stage", "tech_win", "rep_name", "poc")
 
 
 def _row_fingerprint(row: dict, close_date, amount) -> str:
@@ -143,8 +154,8 @@ def load_rows(db, rows: list[dict], allow_shrink: bool = False) -> dict:
             c.execute("""
                 INSERT INTO closed_deals (
                     sheet_key, rep_name, se_rep_id, opportunity_name, opportunity_id, amount,
-                    close_date, sales_stage, tech_win, row_fingerprint, last_synced_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    close_date, sales_stage, tech_win, poc, row_fingerprint, last_synced_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(sheet_key) DO UPDATE SET
                     rep_name = excluded.rep_name, se_rep_id = excluded.se_rep_id,
                     -- Updatable now that the key can be the opportunity ID:
@@ -152,12 +163,13 @@ def load_rows(db, rows: list[dict], allow_shrink: bool = False) -> dict:
                     opportunity_name = excluded.opportunity_name,
                     opportunity_id = excluded.opportunity_id, amount = excluded.amount,
                     close_date = excluded.close_date, sales_stage = excluded.sales_stage,
-                    tech_win = excluded.tech_win, row_fingerprint = excluded.row_fingerprint,
+                    tech_win = excluded.tech_win, poc = excluded.poc,
+                    row_fingerprint = excluded.row_fingerprint,
                     last_synced_at = excluded.last_synced_at
             """, (
                 sheet_key, rep_name, se_rep_id, row.get("opportunity_name"), row.get("opportunity_id"),
-                amount, close_date, row.get("sales_stage"), row.get("tech_win", 0), new_fingerprint,
-                synced_at,
+                amount, close_date, row.get("sales_stage"), row.get("tech_win", 0), row.get("poc", 0),
+                new_fingerprint, synced_at,
             ))
 
         deleted_count = 0

@@ -4,33 +4,31 @@ local `tech_forecast_deals` table. The sheet itself auto-refreshes every 24
 hours, so a live MCP fetch of this tab is always considered fresh — this
 script does no staleness-of-fetch checking of its own.
 
-As of 2026-09-15, the sheet dropped both former group columns entirely:
-"Lead Sales Engineer" (the column `attribution.py`'s step-2 name match keys
-on) and "Deal Forecast Status". Neither exists anywhere in the reformatted
-tab, structured or otherwise — the closest surviving per-deal SE signal is
-informal initials hand-typed inside the freeform Pre-Sales Notes/Pre-Sales
-Next Steps text (e.g. "RK Aug-10-2026 : ..."), which is not a reliable basis
-for automated attribution, so we don't attempt to parse it. Neither column
-is in `_REQUIRED_HEADERS` any more, so their absence doesn't fail the sync;
-both stay mapped in `_HEADER_MAP` and left in `_GROUP_LEVELS` for forward
-compatibility (if the columns ever come back, grouping resumes working with
-no code change) — with the mapped cells always missing, `_normalize_values`'s
-existing fill/pending logic just inherits an empty fill and buffers forever,
-which is harmless: every row ends up with `lead_se_name`/`forecast_status`
-NULL, never crashes or misattributes. `attribution.py`'s existing step-3
-opportunity_name→`deals.se_rep_id` fallback is what actually attributes
-these rows now, not a backstop for rows the name match misses. One accepted
-side effect: `tech_forecast_report.py`'s `build_needs_lead_se` reads the raw
-(non-attribution-resolved) name by design, so with it always blank that
-check now flags every tech-forecast deal rather than genuinely unassigned
-ones — a real, expected consequence of the reformat, not a bug in this sync.
+On 2026-09-15 the sheet briefly dropped both former group columns — "Lead
+Sales Engineer" (the column `attribution.py`'s step-2 name match keys on) and
+"Deal Forecast Status". "Lead Sales Engineer" is genuinely back on the live
+sheet (confirmed via a live MCP read of the header row on 2026-09-17) and was
+never actually removed from `_HEADER_MAP`/`_GROUP_LEVELS`/
+`_FINGERPRINT_FIELDS` — those kept carrying it the whole time for forward
+compatibility, so no code change was needed to bring it back to life, only
+this docstring correction. "Deal Forecast Status" has NOT come back — it
+remains absent from the live header, so `attribution.py`'s step-3
+opportunity_name→`deals.se_rep_id` fallback still matters as more than a
+backstop for rows the Lead SE name match misses; it's the only attribution
+path available for forecast-status grouping until/unless that column
+reappears too. Neither column is in `_REQUIRED_HEADERS`, so either one going
+missing again would not fail the sync — its column would simply come back
+empty, which `_normalize_values`'s existing fill/pending logic already
+handles harmlessly (see `_GROUP_LEVELS`).
 
 Presales Stage remains a flat per-deal column (like Stage or Account
 Region), genuinely blank for some deals not yet staged.
 
-Since the sheet no longer carries native Lead SE attribution, `app.py`'s
-name-match step is now always a no-op for these rows; only the
-opportunity-name join fallback resolves them.
+"POC" (Proof of Concept, i.e. a POC engagement led by one of our Lead SEs)
+is a flat per-deal boolean column — live sheet cells hold the literal
+strings "TRUE"/"FALSE" (confirmed via a live MCP read on 2026-09-17), parsed
+to `poc INTEGER` (0/1) and carried straight through to the frontend via the
+row dict, same as every other tech-forecast field.
 
 The sheet splits notes into three distinct columns — Pre-Sales Notes, SE
 Manager Notes, and Pre-Sales Next Steps — all kept as separate fields.
@@ -92,16 +90,23 @@ _HEADER_MAP = {
     "Account Owner Sales Geography": "sales_geo",
     "Pre-Sales confidence for Quarter": "confidence",
     "Billing State/Province": "billing_state_province",
+    "POC": "poc",
 }
+
+
+def _parse_bool(raw: str) -> int:
+    return 1 if str(raw).strip().upper() in ("TRUE", "YES", "Y", "1") else 0
 
 _GROUP_LEVELS = ("lead_se_name", "forecast_status")
 
 # Headers we cannot do without: losing any one of them either empties the sync
 # or silently re-keys every row. A header that isn't here may go missing
 # without failing the sync (its column is simply dropped). Lead Sales Engineer
-# and Deal Forecast Status used to be required; both are gone from the live
-# sheet as of 2026-09-15 (see module docstring) and dropping a column that
-# isn't required just means that column comes back empty, not a sync failure.
+# and Deal Forecast Status used to be required; both briefly vanished from the
+# live sheet on 2026-09-15 (see module docstring). Lead Sales Engineer is back
+# but deliberately still not required here — Deal Forecast Status is not back
+# at all — so either one going missing again just means that column comes
+# back empty, not a sync failure.
 _REQUIRED_HEADERS = (
     "Opportunity Name",
     "Close Date",
@@ -204,6 +209,7 @@ def _normalize_values(values: list[list[str]]) -> list[dict]:
 
         cells["product"], cells["segment"] = _org_tag(cells)
         cells["is_tech_win"] = 1 if cells.get("presales_stage") == PRESALES_TECH_WIN else 0
+        cells["poc"] = _parse_bool(cells.get("poc", ""))
         rows.append(cells)
 
     return rows
@@ -215,7 +221,7 @@ _FINGERPRINT_FIELDS = (
     "account_region", "geo_seg", "sales_segment", "sales_geo",
     "opportunity_owner", "opportunity_owner_manager",
     "se_manager_notes", "pre_sales_notes", "pre_sales_next_steps",
-    "confidence", "billing_state_province",
+    "confidence", "billing_state_province", "poc",
 )
 
 
@@ -323,8 +329,8 @@ def load_rows(db, rows: list[dict], allow_shrink: bool = False) -> dict:
                     sales_geo, close_date, technical_win_date, opportunity_owner, opportunity_owner_manager,
                     se_manager_notes, pre_sales_notes, pre_sales_next_steps, notes_prev_sync,
                     notes_stale, notes_last_changed_at, confidence, billing_state_province,
-                    product, segment, row_fingerprint, last_synced_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    product, segment, poc, row_fingerprint, last_synced_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT(sheet_key) DO UPDATE SET
                     lead_se_name = excluded.lead_se_name,
                     -- Updatable now that the key can be the opportunity ID:
@@ -350,6 +356,7 @@ def load_rows(db, rows: list[dict], allow_shrink: bool = False) -> dict:
                     billing_state_province = excluded.billing_state_province,
                     product = excluded.product,
                     segment = excluded.segment,
+                    poc = excluded.poc,
                     row_fingerprint = excluded.row_fingerprint,
                     last_synced_at = excluded.last_synced_at
             """, (
@@ -362,7 +369,7 @@ def load_rows(db, rows: list[dict], allow_shrink: bool = False) -> dict:
                 row.get("se_manager_notes"), row.get("pre_sales_notes", ""), new_next_steps,
                 prior_next_steps, notes_stale, notes_last_changed_at,
                 row.get("confidence"), row.get("billing_state_province"),
-                product, segment,
+                product, segment, row.get("poc", 0),
                 new_fingerprint, synced_at,
             ))
 
